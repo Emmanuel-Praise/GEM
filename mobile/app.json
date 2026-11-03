@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "GEM",
+    "slug": "gem",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#08070b",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.gem.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#08070b",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.gem.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-video",
+      "expo-status-bar"
+    ]
+  }
+}
