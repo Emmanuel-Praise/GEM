@@ -11,7 +11,8 @@ import {
   View,
 } from 'react-native';
 import { CommentItem, Post } from '../types';
-import { colors, radius } from '../theme/colors';
+import { ColorPalette, radius } from '../theme/colors';
+import { useAppTheme } from '../theme/AppTheme';
 import { COMMENT_POOL } from '../data/mockPosts';
 import { fmtCount } from '../utils/format';
 
@@ -22,6 +23,8 @@ type Props = {
 };
 
 export function CommentsDrawer({ post, onClose, onCommentAdded }: Props) {
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   const [draft, setDraft] = useState('');
   const [extra, setExtra] = useState<CommentItem[]>([]);
 
@@ -104,7 +107,8 @@ export function CommentsDrawer({ post, onClose, onCommentAdded }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   flex: { flex: 1 },
   scrim: {
     position: 'absolute',
@@ -120,7 +124,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 520,
     height: '72%',
-    backgroundColor: 'rgba(18,16,22,0.98)',
+    backgroundColor: colors.bgSoft,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -138,7 +142,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   headerTitle: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -146,12 +150,12 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: colors.placeholder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   closeText: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 14,
   },
   listContent: {
@@ -167,12 +171,12 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: colors.placeholder,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarLetter: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -180,12 +184,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   rowUser: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 13,
     fontWeight: '700',
   },
   rowText: {
-    color: 'rgba(255,255,255,0.9)',
+    color: colors.text,
     fontSize: 13.5,
     lineHeight: 19,
     marginTop: 2,
@@ -202,18 +206,18 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.line,
-    backgroundColor: 'rgba(18,16,22,0.98)',
+    backgroundColor: colors.bgSoft,
   },
   input: {
     flex: 1,
     minWidth: 0,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: colors.placeholder,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
     borderRadius: radius.pill,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    color: '#fff',
+    color: colors.text,
     fontSize: 14,
   },
   postBtn: {
@@ -228,4 +232,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-});
+  });
+}

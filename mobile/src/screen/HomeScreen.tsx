@@ -8,8 +8,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useNavigation } from '@react-navigation/native';
-import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { fetchPosts } from '../api/client';
 import { PostSlide } from '../components/PostSlide';
 import { TrendingSlide } from '../components/TrendingSlide';
@@ -19,15 +17,8 @@ import { FeedHeader } from '../components/FeedHeader';
 import SearchScreen from './SearchScreen';
 import { TRENDING_SLOTS } from '../data/mockPosts';
 import { FeedItem, Post } from '../types';
-import { colors } from '../theme/colors';
-
-type RootTabs = {
-  Home: undefined;
-  Discover: undefined;
-  Create: undefined;
-  Market: undefined;
-  Profile: undefined;
-};
+import { ColorPalette } from '../theme/colors';
+import { useAppTheme } from '../theme/AppTheme';
 
 function buildFeed(posts: Post[], offset = 0): FeedItem[] {
   const items: FeedItem[] = [];
@@ -44,7 +35,8 @@ function buildFeed(posts: Post[], offset = 0): FeedItem[] {
 }
 
 export default function HomeScreen() {
-  const navigation = useNavigation<BottomTabNavigationProp<RootTabs>>();
+  const { colors, mode } = useAppTheme();
+  const styles = createStyles(colors);
   const { height, width } = useWindowDimensions();
   // Feed stays phone-shaped on tablets: capped to a centered column,
   // a bit wider on large tablets so it doesn't feel like a skinny strip.
@@ -137,6 +129,9 @@ export default function HomeScreen() {
   }
 
   const vignette = Math.max(0, (width - feedWidth) / 2);
+  const vignetteColors: [string, string, string] = mode === 'dark'
+    ? ['rgba(8,7,11,0.96)', 'rgba(8,7,11,0.55)', 'rgba(8,7,11,0)']
+    : ['rgba(244,246,247,0.96)', 'rgba(244,246,247,0.55)', 'rgba(244,246,247,0)'];
 
   return (
     <View style={styles.container}>
@@ -145,12 +140,12 @@ export default function HomeScreen() {
           <LinearGradient
             pointerEvents="none"
             style={[styles.vignette, { width: vignette, left: 0 }]}
-            colors={['rgba(8,7,11,0.96)', 'rgba(8,7,11,0.55)', 'rgba(8,7,11,0)']}
+            colors={vignetteColors}
           />
           <LinearGradient
             pointerEvents="none"
             style={[styles.vignette, { width: vignette, right: 0 }]}
-            colors={['rgba(8,7,11,0)', 'rgba(8,7,11,0.55)', 'rgba(8,7,11,0.96)']}
+            colors={[vignetteColors[2], vignetteColors[1], vignetteColors[0]]}
           />
         </>
       ) : null}
@@ -178,9 +173,6 @@ export default function HomeScreen() {
       />
 
       <FeedHeader
-        activeTab="feed"
-        onFeed={() => {}}
-        onMarket={() => navigation.navigate('Market')}
         onSearch={() => setSearchOpen(true)}
         onHeaderLayout={setHeaderBottom}
       />
@@ -205,7 +197,8 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -227,4 +220,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+  });
+}

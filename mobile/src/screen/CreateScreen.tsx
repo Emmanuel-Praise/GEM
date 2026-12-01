@@ -1,11 +1,14 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, NAV_HEIGHT } from '../theme/colors';
+import { ColorPalette, NAV_HEIGHT } from '../theme/colors';
+import { useAppTheme } from '../theme/AppTheme';
 import { useToast } from '../utils/Toast';
 
 export default function CreateScreen() {
   const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   const { toast } = useToast();
 
   return (
@@ -38,7 +41,8 @@ export default function CreateScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   wrap: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -115,4 +119,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-});
+  });
+}

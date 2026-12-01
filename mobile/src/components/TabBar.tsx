@@ -4,7 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, NAV_HEIGHT } from '../theme/colors';
+import { ColorPalette, NAV_HEIGHT } from '../theme/colors';
+import { useAppTheme } from '../theme/AppTheme';
 
 const LABELS: Record<string, string> = {
   Home: 'Home',
@@ -25,6 +26,8 @@ const ICONS: Record<string, [IconName, IconName]> = {
 
 export function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   const bottomPad = Math.max(insets.bottom, 0);
 
   return (
@@ -87,7 +90,8 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   wrap: {
     position: 'absolute',
     left: 0,
@@ -151,4 +155,5 @@ const styles = StyleSheet.create({
   plusGlyph: {
     marginTop: 1,
   },
-});
+  });
+}

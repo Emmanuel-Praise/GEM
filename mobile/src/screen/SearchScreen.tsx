@@ -12,7 +12,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Post, isTextOnly } from '../types';
-import { colors } from '../theme/colors';
+import { ColorPalette } from '../theme/colors';
+import { useAppTheme } from '../theme/AppTheme';
 import { fmtCount } from '../utils/format';
 
 type Props = {
@@ -60,6 +61,8 @@ function matchesPost(post: Post, q: string): boolean {
  */
 export default function SearchScreen({ posts, onClose }: Props) {
   const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState<string | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
@@ -163,7 +166,7 @@ export default function SearchScreen({ posts, onClose }: Props) {
           accessibilityRole="button"
           accessibilityLabel="Back"
         >
-          <Ionicons name="chevron-back" size={26} color="#fff" />
+          <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
 
         <View style={styles.inputWrap}>
@@ -294,7 +297,8 @@ export default function SearchScreen({ posts, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorPalette) {
+  return StyleSheet.create({
   wrap: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -325,7 +329,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    color: '#fff',
+    color: colors.text,
     fontSize: 14.5,
     padding: 0,
   },
@@ -353,7 +357,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   blockTitle: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '800',
   },
@@ -411,7 +415,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   sugLabel: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 14.5,
     fontWeight: '600',
   },
@@ -453,7 +457,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   resultUser: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 14,
     fontWeight: '800',
   },
@@ -474,7 +478,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   emptyTitle: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '700',
     textAlign: 'center',
@@ -484,4 +488,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
   },
-});
+  });
+}

@@ -23,7 +23,8 @@ import {
 } from 'expo-video';
 import Svg, { Path } from 'react-native-svg';
 import { Post, postImages } from '../types';
-import { colors, NAV_HEIGHT, radius } from '../theme/colors';
+import { colors, radius } from '../theme/colors';
+import { useAppTheme } from '../theme/AppTheme';
 import { fmtCount } from '../utils/format';
 import { useToast } from '../utils/Toast';
 
@@ -36,7 +37,7 @@ const ABS_FILL = {
 };
 
 const DEFAULT_VIDEO_ASPECT_RATIO = 9 / 16;
-const CARD_OVERLAP = 18;
+const CARD_LIFT = 20;
 
 type Props = {
   post: Post;
@@ -63,16 +64,15 @@ function swallowAbort(p: unknown) {
   }
 }
 
-const HEART_PATH =
-  'M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z';
+const GEM_PATH = 'M12 2 22 12 12 22 2 12z';
 
-function HeartIcon({ filled, size = 22 }: { filled: boolean; size?: number }) {
+function GemIcon({ filled, size = 22, color = '#fff' }: { filled: boolean; size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path
-        d={HEART_PATH}
+        d={GEM_PATH}
         fill={filled ? colors.like : 'none'}
-        stroke={filled ? colors.like : '#fff'}
+        stroke={filled ? colors.like : color}
         strokeWidth={1.9}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -81,13 +81,13 @@ function HeartIcon({ filled, size = 22 }: { filled: boolean; size?: number }) {
   );
 }
 
-function ChatIcon() {
+function ChatIcon({ color = '#fff' }: { color?: string }) {
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24">
       <Path
         d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z"
         fill="none"
-        stroke="#fff"
+        stroke={color}
         strokeWidth={1.9}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -96,13 +96,13 @@ function ChatIcon() {
   );
 }
 
-function ShareIcon() {
+function ShareIcon({ color = '#fff' }: { color?: string }) {
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24">
       <Path
         d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5"
         fill="none"
-        stroke="#fff"
+        stroke={color}
         strokeWidth={1.9}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -111,13 +111,13 @@ function ShareIcon() {
   );
 }
 
-function SaveIcon({ filled }: { filled: boolean }) {
+function SaveIcon({ filled, color = '#fff' }: { filled: boolean; color?: string }) {
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24">
       <Path
         d="M6 3h12v18l-6-4-6 4z"
-        fill={filled ? '#fff' : 'none'}
-        stroke="#fff"
+        fill={filled ? color : 'none'}
+        stroke={color}
         strokeWidth={1.9}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -126,13 +126,13 @@ function SaveIcon({ filled }: { filled: boolean }) {
   );
 }
 
-function Chevron() {
+function Chevron({ color = 'rgba(255,255,255,0.55)' }: { color?: string }) {
   return (
     <Svg width={14} height={14} viewBox="0 0 24 24">
       <Path
         d="M9 6l6 6-6 6"
         fill="none"
-        stroke="rgba(255,255,255,0.55)"
+        stroke={color}
         strokeWidth={2.4}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -259,6 +259,7 @@ function PostMedia({
   mediaHeight,
   videoAspectRatio,
   headerBottom,
+  cardHeight,
   muted,
   onPress,
 }: {
@@ -270,6 +271,7 @@ function PostMedia({
   mediaHeight: number;
   videoAspectRatio?: number;
   headerBottom: number;
+  cardHeight: number;
   muted: boolean;
   onPress?: (e?: GestureResponderEvent) => void;
 }) {
@@ -289,6 +291,7 @@ function PostMedia({
         width={mediaWidth}
         height={mediaHeight}
         headerBottom={headerBottom}
+        cardHeight={cardHeight}
         fallbackRatio={videoAspectRatio}
       />
     );
@@ -313,6 +316,7 @@ function LazyVideo({
   width,
   height,
   headerBottom,
+  cardHeight,
   fallbackRatio,
 }: {
   src: number | string;
@@ -323,6 +327,7 @@ function LazyVideo({
   width: number;
   height: number;
   headerBottom: number;
+  cardHeight: number;
   fallbackRatio?: number;
 }) {
   const insets = useSafeAreaInsets();
@@ -343,7 +348,10 @@ function LazyVideo({
       : DEFAULT_VIDEO_ASPECT_RATIO);
   const headerOffset = headerBottom > 0 ? headerBottom : insets.top + 62;
   const availableTop = Math.min(height, headerOffset);
-  const availableBottom = Math.max(availableTop, height - CARD_OVERLAP);
+  const cardTop = cardHeight > 0
+    ? Math.max(0, height - cardHeight - CARD_LIFT)
+    : height - 150 - CARD_LIFT;
+  const availableBottom = Math.max(availableTop, cardTop);
   const availableHeight = Math.max(1, availableBottom - availableTop);
   const frameWidth = Math.min(width, availableHeight * frameRatio);
   const frameHeight = frameWidth / frameRatio;
@@ -427,9 +435,9 @@ function PostSlideImpl({
   headerBottom,
   onOpenComments,
 }: Props) {
+  const { colors: themeColors, mode } = useAppTheme();
   const { toast } = useToast();
   const { width: winW } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [following, setFollowing] = useState(false);
@@ -438,9 +446,9 @@ function PostSlideImpl({
   const [capOpen, setCapOpen] = useState(false);
   const [paused, setPaused] = useState(false);
   const [mediaW, setMediaW] = useState(winW);
-  const [mediaH, setMediaH] = useState(Math.max(1, height - NAV_HEIGHT));
+  const [mediaH, setMediaH] = useState(height);
+  const [cardHeight, setCardHeight] = useState(0);
   const [burstPos, setBurstPos] = useState({ x: 50, y: 40 });
-  const [progress] = useState(() => new Animated.Value(0));
   const [burstOpacity] = useState(() => new Animated.Value(0));
   const [burstScale] = useState(() => new Animated.Value(0.3));
   const [likePop] = useState(() => new Animated.Value(1));
@@ -451,16 +459,6 @@ function PostSlideImpl({
   const isCarousel = !hasVideo && (post.images?.length ?? 0) > 1;
   const lastTap = useRef(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    progress.setValue(0);
-    if (!active || paused) return;
-    const anim = Animated.loop(
-      Animated.timing(progress, { toValue: 1, duration: 12000, useNativeDriver: NATIVE_DRIVER })
-    );
-    anim.start();
-    return () => anim.stop();
-  }, [active, paused, progress]);
 
   const doLike = (on: boolean) => {
     setLiked(on);
@@ -517,7 +515,7 @@ function PostSlideImpl({
   const c = post.colors[2];
 
   return (
-    <View style={[styles.slide, { height }]}>
+    <View style={[styles.slide, { height, backgroundColor: themeColors.bg }]}>
       <LinearGradient
         style={styles.media}
         colors={[a, c, b]}
@@ -541,6 +539,7 @@ function PostSlideImpl({
             mediaHeight={mediaH}
             videoAspectRatio={post.videoAspectRatio}
             headerBottom={headerBottom}
+            cardHeight={cardHeight}
             muted={muted}
             onPress={onMediaPress}
           />
@@ -556,8 +555,8 @@ function PostSlideImpl({
         <LinearGradient
           pointerEvents="none"
           style={styles.shade}
-          colors={['rgba(0,0,0,0.40)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(8,4,5,0.58)']}
-          locations={[0, 0.26, 0.62, 1]}
+          colors={['rgba(0,0,0,0.40)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(11,8,12,0.92)']}
+          locations={[0, 0.26, 0.58, 1]}
         />
 
         {!isCarousel ? (
@@ -576,68 +575,71 @@ function PostSlideImpl({
           ]}
           pointerEvents="none"
         >
-          <HeartIcon filled size={110} />
+          <GemIcon filled size={110} />
         </Animated.View>
       </LinearGradient>
 
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: CARD_LIFT,
+          backgroundColor: mode === 'light' ? '#fff' : themeColors.bg,
+        }}
+      />
+
       <BlurView
         intensity={30}
-        tint="dark"
+        tint={mode === 'dark' ? 'dark' : 'light'}
+        onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}
         style={[
           styles.card,
           expanded ? styles.cardOpen : styles.cardMin,
-          { paddingBottom: NAV_HEIGHT + insets.bottom + 12 },
+          {
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: CARD_LIFT,
+            marginHorizontal: 0,
+            marginTop: 0,
+            marginBottom: 0,
+            backgroundColor: themeColors.bgSoft,
+            borderColor: themeColors.line,
+          },
         ]}
       >
-        {/* subtle red-tinted glass gradient, like the html card */}
         <LinearGradient
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
-          colors={['rgba(36,14,18,0.46)', 'rgba(11,6,9,0.36)']}
+          colors={mode === 'dark' ? ['rgba(20,20,24,0.99)', 'rgba(11,11,14,0.99)'] : ['rgba(255,255,255,0.99)', 'rgba(244,246,247,0.99)']}
         />
-        <View style={[styles.progressTrack]}>
-          <Animated.View
-            style={[
-              styles.progressFill,
-              {
-                transform: [
-                  {
-                    scaleX: progress.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0, 1],
-                    }),
-                  },
-                ],
-              },
-            ]}
-          />
-        </View>
-
+        <View pointerEvents="none" style={styles.cardTopLine} />
         <Pressable
           onPress={() => setExpanded((e) => !e)}
           style={styles.grab}
           accessibilityRole="button"
           accessibilityLabel={expanded ? 'Collapse post details' : 'Expand post details'}
-        >
-          <View style={styles.grabBar} />
-        </Pressable>
+        />
 
         <View style={styles.acts}>
           <Pressable style={styles.act} onPress={toggleLike} hitSlop={6}>
             <Animated.View style={{ transform: [{ scale: likePop }] }}>
-              <HeartIcon filled={liked} />
+              <GemIcon filled={liked} color={themeColors.text} />
             </Animated.View>
-            <Text style={styles.actText}>{fmtCount(likes)}</Text>
+            <Text style={[styles.actText, { color: themeColors.text }]}>{fmtCount(likes)}</Text>
           </Pressable>
 
           <Pressable style={styles.act} onPress={() => onOpenComments(post)} hitSlop={6}>
-            <ChatIcon />
-            <Text style={styles.actText}>{fmtCount(post.comments)}</Text>
+            <ChatIcon color={themeColors.text} />
+            <Text style={[styles.actText, { color: themeColors.text }]}>{fmtCount(post.comments)}</Text>
           </Pressable>
 
           <Pressable style={styles.act} onPress={onShare} hitSlop={6}>
-            <ShareIcon />
-            <Text style={styles.actText}>{fmtCount(post.shares)}</Text>
+            <ShareIcon color={themeColors.text} />
+            <Text style={[styles.actText, { color: themeColors.text }]}>{fmtCount(post.shares)}</Text>
           </Pressable>
 
           <Pressable
@@ -650,25 +652,25 @@ function PostSlideImpl({
               });
             }}
           >
-            <SaveIcon filled={saved} />
-            <Text style={styles.actText}>Save</Text>
+            <SaveIcon filled={saved} color={themeColors.text} />
+            <Text style={[styles.actText, { color: themeColors.text }]}>Save</Text>
           </Pressable>
         </View>
 
         <View style={styles.who}>
           <View style={styles.avatarRing}>
-            <View style={[styles.avatarInner, { backgroundColor: a }]}>
+            <View style={[styles.avatarInner, { backgroundColor: a, borderColor: themeColors.bgSoft }]}>
               <Text style={styles.avatarLetter}>{post.username[0]?.toUpperCase() ?? '?'}</Text>
             </View>
           </View>
           <View style={styles.whoMeta}>
-            <Text style={styles.username} numberOfLines={1}>
+            <Text style={[styles.username, { color: themeColors.text }]} numberOfLines={1}>
               @{post.username}
             </Text>
-            <Text style={styles.sub}>{post.isLive ? 'Live now' : post.timeAgo}</Text>
+            <Text style={[styles.sub, { color: themeColors.textMuted }]}>{post.isLive ? 'Live now' : post.timeAgo}</Text>
           </View>
           <Pressable
-            style={[styles.follow, following && styles.followOn]}
+            style={[styles.follow, following && styles.followOn, { backgroundColor: following ? themeColors.placeholder : themeColors.accent }]}
             onPress={() => {
               setFollowing((f) => {
                 toast(!f ? `Following @${post.username}` : `Unfollowed @${post.username}`);
@@ -676,7 +678,7 @@ function PostSlideImpl({
               });
             }}
           >
-            <Text style={[styles.followText, following && styles.followTextOn]}>
+            <Text style={[styles.followText, following && styles.followTextOn, { color: following ? themeColors.textMuted : '#fff' }]}>
               {following ? 'Following' : 'Follow'}
             </Text>
           </Pressable>
@@ -688,28 +690,39 @@ function PostSlideImpl({
             contentContainerStyle={styles.bodyContent}
             showsVerticalScrollIndicator={false}
           >
+            <Pressable
+              onPress={() => {
+                setExpanded(false);
+                setCapOpen(false);
+              }}
+              style={styles.closeDetails}
+              accessibilityRole="button"
+              accessibilityLabel="Close post details"
+            >
+              <Text style={[styles.closeDetailsText, { color: themeColors.textMuted }]}>Close details</Text>
+            </Pressable>
             <Pressable onPress={() => setCapOpen((o) => !o)}>
-              <Text style={styles.caption} numberOfLines={capOpen ? undefined : 3}>
+              <Text style={[styles.caption, { color: themeColors.text }]} numberOfLines={capOpen ? undefined : 3}>
                 {post.caption}
               </Text>
             </Pressable>
             {post.caption.length > 80 && !capOpen ? (
               <Pressable onPress={() => setCapOpen(true)}>
-                <Text style={styles.more}>more</Text>
+                <Text style={[styles.more, { color: themeColors.accent }]}>more</Text>
               </Pressable>
             ) : capOpen ? (
               <Pressable onPress={() => setCapOpen(false)}>
-                <Text style={styles.more}>less</Text>
+                <Text style={[styles.more, { color: themeColors.accent }]}>less</Text>
               </Pressable>
             ) : null}
 
             {post.isLive ? (
-              <View style={styles.liveCard}>
-                <View style={styles.liveThumb}>
+              <View style={[styles.liveCard, { backgroundColor: themeColors.placeholder, borderColor: themeColors.line }]}>
+                <View style={[styles.liveThumb, { backgroundColor: themeColors.bgSoft }]}>
                   <Text style={{ fontSize: 20 }}>🌸</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.liveCardTitle} numberOfLines={1}>
+                    <Text style={[styles.liveCardTitle, { color: themeColors.text }]} numberOfLines={1}>
                     Live Room
                   </Text>
                   <Text style={styles.liveCardSub} numberOfLines={1}>
@@ -724,10 +737,10 @@ function PostSlideImpl({
           </ScrollView>
         ) : (
           <Pressable style={styles.miniCap} onPress={() => setExpanded(true)}>
-            <Text style={styles.miniCapText} numberOfLines={1}>
+                  <Text style={[styles.miniCapText, { color: themeColors.textMuted }]} numberOfLines={1}>
               {post.caption}
             </Text>
-            <Chevron />
+            <Chevron color={themeColors.textFaint} />
           </Pressable>
         )}
       </BlurView>
@@ -854,60 +867,43 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    marginTop: -18,
     marginHorizontal: 0,
     paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 12,
+    paddingTop: 4,
+    paddingBottom: 10,
     borderTopLeftRadius: radius.card,
     borderTopRightRadius: radius.card,
-    backgroundColor: 'rgba(11,8,12,0.34)',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.22)',
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
+    backgroundColor: '#121216',
+    borderLeftWidth: 0,
+    borderRightWidth: 0,
     borderColor: 'rgba(255,255,255,0.12)',
     overflow: 'hidden',
   },
   cardMin: {
-    paddingBottom: 10,
   },
   cardOpen: {
     maxHeight: 340,
   },
-  progressTrack: {
+  cardTopLine: {
     position: 'absolute',
     top: 0,
-    left: 0,
-    right: 0,
-    height: 2,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    width: '100%',
-    backgroundColor: colors.accent,
-    transformOrigin: 'left',
+    left: 18,
+    right: 18,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.line,
   },
   grab: {
     alignSelf: 'center',
-    height: 16,
+    height: 6,
     width: 72,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  grabBar: {
-    width: 40,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.42)',
   },
   acts: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingBottom: 9,
+    paddingBottom: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
@@ -928,7 +924,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 11,
-    marginTop: 9,
+    marginTop: 6,
   },
   avatarRing: {
     width: 42,
@@ -1005,6 +1001,15 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     lineHeight: 20,
+  },
+  closeDetails: {
+    alignSelf: 'flex-end',
+    paddingVertical: 4,
+  },
+  closeDetailsText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
   },
   more: {
     color: colors.textMuted,

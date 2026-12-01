@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ImageBackground,
   Modal,
@@ -12,19 +12,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { FeedHeader } from '../components/FeedHeader';
-import { colors, NAV_HEIGHT } from '../theme/colors';
+import { ColorPalette, NAV_HEIGHT, ThemeMode } from '../theme/colors';
+import { useAppTheme } from '../theme/AppTheme';
 import { useToast } from '../utils/Toast';
-
-type RootTabs = {
-  Home: undefined;
-  Discover: undefined;
-  Create: undefined;
-  Market: undefined;
-  Profile: undefined;
-};
 
 type Product = {
   id: string;
@@ -97,7 +87,7 @@ const PRODUCTS: Product[] = [
 const CATEGORIES = ['For you', 'Sneakers', 'Tech', 'Wear', 'Beauty', 'Home'];
 const money = (amount: number) => `${amount.toLocaleString('en-US')} frs`;
 
-function ProductImage({ product, featured = false }: { product: Product; featured?: boolean }) {
+function ProductImage({ product, featured = false, styles, mode }: { product: Product; featured?: boolean; styles: ReturnType<typeof createStyles>; mode: ThemeMode }) {
   return (
     <ImageBackground
       source={{ uri: product.image }}
@@ -108,7 +98,9 @@ function ProductImage({ product, featured = false }: { product: Product; feature
       imageStyle={featured ? { borderRadius: 22 } : { borderRadius: 18 }}
     >
       <LinearGradient
-        colors={featured ? ['rgba(7,3,4,0.04)', 'rgba(7,3,4,0.12)', 'rgba(7,3,4,0.94)'] : ['rgba(7,3,4,0.02)', 'rgba(7,3,4,0.14)', 'rgba(7,3,4,0.90)']}
+        colors={mode === 'dark'
+          ? (featured ? ['rgba(7,3,4,0.04)', 'rgba(7,3,4,0.12)', 'rgba(7,3,4,0.94)'] : ['rgba(7,3,4,0.02)', 'rgba(7,3,4,0.14)', 'rgba(7,3,4,0.90)'])
+          : (featured ? ['rgba(255,255,255,0)', 'rgba(255,255,255,0.12)', 'rgba(255,255,255,0.98)'] : ['rgba(255,255,255,0)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.97)'])}
         locations={[0, 0.44, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -123,9 +115,9 @@ function ProductImage({ product, featured = false }: { product: Product; feature
 
 export default function MarketScreen() {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<BottomTabNavigationProp<RootTabs>>();
+  const { colors, mode } = useAppTheme();
+  const styles = createStyles(colors, mode);
   const { toast } = useToast();
-  const searchRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('For you');
   const [saved, setSaved] = useState<string[]>([]);
@@ -167,7 +159,7 @@ export default function MarketScreen() {
         accessibilityRole="button"
         accessibilityLabel={`${product.name}, ${money(product.price)}`}
       >
-        <ProductImage product={product} />
+        <ProductImage product={product} styles={styles} mode={mode} />
         <Pressable
           style={styles.saveButton}
           onPress={(event) => { event.stopPropagation(); toggleSaved(product); }}
@@ -206,15 +198,8 @@ export default function MarketScreen() {
 
   return (
     <View style={styles.screen}>
-      <FeedHeader
-        activeTab="market"
-        onFeed={() => navigation.navigate('Home')}
-        onMarket={() => {}}
-        onSearch={() => searchRef.current?.focus()}
-      />
-
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 78, paddingBottom: NAV_HEIGHT + insets.bottom + 30 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: NAV_HEIGHT + insets.bottom + 30 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -229,26 +214,25 @@ export default function MarketScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Shopping bag, ${bagCount} items`}
           >
-            <Ionicons name="bag-handle-outline" size={19} color="#fff" />
+            <Ionicons name="bag-handle-outline" size={19} color={colors.text} />
             <Text style={styles.bagLabel}>Bag</Text>
             {bagCount > 0 ? <View style={styles.bagBadge}><Text style={styles.bagBadgeText}>{bagCount}</Text></View> : null}
           </Pressable>
         </View>
 
-        <Text style={styles.title}>Find things{ '\n' }with a story.</Text>
-        <Text style={styles.subtitle}>A thoughtful edit of independent finds, made to be kept.</Text>
+        <Text style={styles.title}>Find your next gem.</Text>
+        <Text style={styles.subtitle}>Independent finds, picked with care.</Text>
 
         <View style={styles.searchBox}>
           <Ionicons name="search" size={19} color={colors.textFaint} />
           <TextInput
-            ref={searchRef}
             value={query}
             onChangeText={setQuery}
-            placeholder="Search products, brands..."
+            placeholder="Search finds..."
             placeholderTextColor={colors.textFaint}
             style={styles.searchInput}
             returnKeyType="search"
-            accessibilityLabel="Search products and brands"
+            accessibilityLabel="Search Market finds"
           />
           {query.length > 0 ? (
             <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8}>
@@ -277,7 +261,7 @@ export default function MarketScreen() {
         <View style={styles.sectionHeading}>
           <View>
             <Text style={styles.sectionTitle}>{query || category !== 'For you' ? 'Your finds' : 'Picked for you'}</Text>
-            <Text style={styles.sectionMeta}>{filteredProducts.length} thoughtful {filteredProducts.length === 1 ? 'find' : 'finds'}</Text>
+            <Text style={styles.sectionMeta}>{filteredProducts.length} finds</Text>
           </View>
           <View style={styles.curatedMark}><Ionicons name="sparkles" size={14} color={colors.navActive} /><Text style={styles.curatedText}>CURATED</Text></View>
         </View>
@@ -290,7 +274,7 @@ export default function MarketScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Featured: ${featuredProduct.name}, ${money(featuredProduct.price)}`}
             >
-              <ProductImage product={featuredProduct} featured />
+              <ProductImage product={featuredProduct} featured styles={styles} mode={mode} />
               <Pressable
                 style={styles.featuredSave}
                 onPress={(event) => { event.stopPropagation(); toggleSaved(featuredProduct); }}
@@ -340,7 +324,7 @@ export default function MarketScreen() {
           <View style={styles.modalScreen}>
             <View style={[styles.modalHeader, { paddingTop: insets.top + 10 }]}>
               <Pressable style={styles.modalIconButton} onPress={() => setSelectedProduct(null)} accessibilityRole="button" accessibilityLabel="Close product details">
-                <Ionicons name="arrow-back" size={20} color="#fff" />
+                <Ionicons name="arrow-back" size={20} color={colors.text} />
               </Pressable>
               <Text style={styles.modalHeaderTitle}>THE FIND</Text>
               <Pressable style={styles.modalIconButton} onPress={() => toggleSaved(selectedProduct)} accessibilityRole="button" accessibilityLabel="Save this product">
@@ -348,7 +332,7 @@ export default function MarketScreen() {
               </Pressable>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.detailContent, { paddingBottom: insets.bottom + 110 }]}>
-              <View style={styles.detailImageWrap}><ProductImage product={selectedProduct} featured /></View>
+              <View style={styles.detailImageWrap}><ProductImage product={selectedProduct} featured styles={styles} mode={mode} /></View>
               <Text style={styles.detailBrand}>{selectedProduct.brand}</Text>
               <Text style={styles.detailName}>{selectedProduct.name}</Text>
               <View style={styles.detailPriceLine}>
@@ -383,7 +367,7 @@ export default function MarketScreen() {
             <View style={styles.sheetHandle} />
             <View style={styles.bagSheetHeading}>
               <View><Text style={styles.bagSheetTitle}>Your bag</Text><Text style={styles.bagSheetSubtitle}>{bagCount} {bagCount === 1 ? 'good find' : 'good finds'}</Text></View>
-              <Pressable style={styles.modalIconButton} onPress={() => setBagOpen(false)} accessibilityRole="button" accessibilityLabel="Close bag"><Ionicons name="close" size={20} color="#fff" /></Pressable>
+              <Pressable style={styles.modalIconButton} onPress={() => setBagOpen(false)} accessibilityRole="button" accessibilityLabel="Close bag"><Ionicons name="close" size={20} color={colors.text} /></Pressable>
             </View>
             {bagItems.length === 0 ? (
               <View style={styles.bagEmpty}>
@@ -425,32 +409,33 @@ export default function MarketScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#080506' },
+function createStyles(colors: ColorPalette, mode: ThemeMode) {
+  return StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
   content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 16 },
   topline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 17 },
   kickerWrap: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   kickerGem: { width: 10, height: 10, borderRadius: 3, backgroundColor: '#d74750', transform: [{ rotate: '45deg' }], shadowColor: '#d74750', shadowOpacity: 0.6, shadowRadius: 9 },
-  kicker: { color: 'rgba(255,255,255,0.58)', fontSize: 9, fontWeight: '900', letterSpacing: 2.2 },
-  bagButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, borderRadius: 13, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: 'rgba(255,255,255,0.045)' },
-  bagLabel: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  kicker: { color: colors.textFaint, fontSize: 9, fontWeight: '900', letterSpacing: 2.2 },
+  bagButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, borderRadius: 13, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.bgSoft },
+  bagLabel: { color: colors.text, fontSize: 12, fontWeight: '700' },
   bagBadge: { minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, marginLeft: 1, backgroundColor: colors.accent },
   bagBadgeText: { color: '#fff', fontSize: 10, fontWeight: '900' },
-  title: { color: '#fff', fontSize: 35, lineHeight: 38, fontWeight: '900', letterSpacing: -1.5 },
-  subtitle: { color: 'rgba(255,255,255,0.62)', fontSize: 13.5, lineHeight: 20, marginTop: 8, marginBottom: 19, maxWidth: 330 },
-  searchBox: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 15, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(255,255,255,0.055)' },
-  searchInput: { flex: 1, color: '#fff', fontSize: 13.5, paddingVertical: 11 },
+  title: { color: colors.text, fontSize: 35, lineHeight: 38, fontWeight: '900', letterSpacing: -1.5 },
+  subtitle: { color: colors.textMuted, fontSize: 13.5, lineHeight: 20, marginTop: 8, marginBottom: 19, maxWidth: 330 },
+  searchBox: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 15, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.placeholder },
+  searchInput: { flex: 1, color: colors.text, fontSize: 13.5, paddingVertical: 11 },
   categories: { gap: 8, paddingTop: 15, paddingBottom: 22 },
-  categoryChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(255,255,255,0.045)' },
-  categoryChipActive: { borderColor: 'rgba(222,77,88,0.65)', backgroundColor: 'rgba(168,50,64,0.22)' },
-  categoryText: { color: 'rgba(255,255,255,0.68)', fontSize: 12, fontWeight: '700' },
-  categoryTextActive: { color: '#fff' },
+  categoryChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.placeholder },
+  categoryChipActive: { borderColor: colors.accent, backgroundColor: colors.accentDim },
+  categoryText: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  categoryTextActive: { color: colors.text },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  sectionTitle: { color: '#fff', fontSize: 20, lineHeight: 25, fontWeight: '800', letterSpacing: -0.5 },
+  sectionTitle: { color: colors.text, fontSize: 20, lineHeight: 25, fontWeight: '800', letterSpacing: -0.5 },
   sectionMeta: { color: colors.textFaint, fontSize: 11.5, marginTop: 2 },
   curatedMark: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(168,50,64,0.13)' },
   curatedText: { color: colors.navActive, fontSize: 8, fontWeight: '900', letterSpacing: 1.15 },
-  featuredCard: { height: 235, borderRadius: 22, overflow: 'hidden', backgroundColor: '#1a0a0b', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', marginBottom: 12, shadowColor: '#a83240', shadowOpacity: 0.2, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 4 },
+  featuredCard: { height: 235, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.bgSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, marginBottom: 12, shadowColor: '#a83240', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 4 },
   featureImage: { flex: 1, justifyContent: 'flex-end' },
   badge: { position: 'absolute', top: 12, left: 12, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 6, backgroundColor: '#d6384a', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.22)' },
   badgeNew: { backgroundColor: '#fff' },
@@ -459,77 +444,78 @@ const styles = StyleSheet.create({
   badgeTextNew: { color: '#1a0b0d' },
   featuredSave: { position: 'absolute', top: 11, right: 11, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(7,3,4,0.56)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.18)' },
   featuredInfo: { paddingHorizontal: 15, paddingBottom: 14 },
-  featuredBrand: { color: 'rgba(255,255,255,0.72)', fontSize: 8, fontWeight: '900', letterSpacing: 1.7, marginBottom: 5 },
-  featuredName: { color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: -0.35, marginBottom: 10 },
+  featuredBrand: { color: mode === 'dark' ? 'rgba(255,255,255,0.72)' : colors.textMuted, fontSize: 8, fontWeight: '900', letterSpacing: 1.7, marginBottom: 5 },
+  featuredName: { color: mode === 'dark' ? '#fff' : colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.35, marginBottom: 10 },
   featuredBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   featuredPriceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 7 },
-  featuredPrice: { color: '#fff', fontSize: 15, fontWeight: '900' },
-  featuredOldPrice: { color: 'rgba(255,255,255,0.52)', fontSize: 10, textDecorationLine: 'line-through' },
+  featuredPrice: { color: mode === 'dark' ? '#fff' : colors.text, fontSize: 15, fontWeight: '900' },
+  featuredOldPrice: { color: mode === 'dark' ? 'rgba(255,255,255,0.52)' : colors.textFaint, fontSize: 10, textDecorationLine: 'line-through' },
   featuredAdd: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, borderRadius: 12, backgroundColor: '#fff' },
   featuredAddText: { color: '#190b0d', fontSize: 10.5, fontWeight: '800' },
   productGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  productCard: { width: '48.4%', aspectRatio: 0.69, borderRadius: 18, overflow: 'hidden', backgroundColor: '#170b0d', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.10)', marginBottom: 2 },
+  productCard: { width: '48.4%', aspectRatio: 0.69, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.bgSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, marginBottom: 2 },
   cardImage: { flex: 1, justifyContent: 'flex-start' },
   saveButton: { position: 'absolute', top: 9, right: 9, width: 31, height: 31, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(7,3,4,0.60)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.17)' },
   productInfo: { position: 'absolute', left: 11, right: 11, bottom: 10 },
-  brand: { color: 'rgba(255,255,255,0.62)', fontSize: 8, fontWeight: '900', letterSpacing: 1.15, marginBottom: 4 },
-  productName: { color: '#fff', fontSize: 12, lineHeight: 15, fontWeight: '800', minHeight: 30, marginBottom: 7, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 8 },
+  brand: { color: mode === 'dark' ? 'rgba(255,255,255,0.62)' : colors.textMuted, fontSize: 8, fontWeight: '900', letterSpacing: 1.15, marginBottom: 4 },
+  productName: { color: mode === 'dark' ? '#fff' : colors.text, fontSize: 12, lineHeight: 15, fontWeight: '800', minHeight: 30, marginBottom: 7, textShadowColor: mode === 'dark' ? 'rgba(0,0,0,0.35)' : 'transparent', textShadowRadius: 8 },
   productFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   priceLine: { flex: 1, flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 5, rowGap: 1 },
-  price: { color: '#fff', fontSize: 11.5, fontWeight: '900' },
-  oldPrice: { color: 'rgba(255,255,255,0.48)', fontSize: 8.5, textDecorationLine: 'line-through' },
+  price: { color: mode === 'dark' ? '#fff' : colors.text, fontSize: 11.5, fontWeight: '900' },
+  oldPrice: { color: mode === 'dark' ? 'rgba(255,255,255,0.48)' : colors.textFaint, fontSize: 8.5, textDecorationLine: 'line-through' },
   quickAdd: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   emptyState: { alignItems: 'center', paddingTop: 42, paddingHorizontal: 28 },
   emptyIcon: { width: 54, height: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: 'rgba(168,50,64,0.14)', marginBottom: 13 },
-  emptyTitle: { color: '#fff', fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '800', textAlign: 'center' },
   emptyBody: { color: colors.textMuted, fontSize: 12.5, lineHeight: 19, textAlign: 'center', marginTop: 6, maxWidth: 250 },
   clearButton: { marginTop: 16, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: 'rgba(168,50,64,0.25)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(222,77,88,0.5)' },
   clearButtonText: { color: '#fff', fontSize: 12, fontWeight: '800' },
-  modalScreen: { flex: 1, backgroundColor: '#080506' },
+  modalScreen: { flex: 1, backgroundColor: colors.bg },
   modalHeader: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  modalIconButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  modalIconButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: colors.placeholder, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   modalHeaderTitle: { color: colors.textFaint, fontSize: 9, fontWeight: '900', letterSpacing: 2.3 },
   detailContent: { paddingHorizontal: 16, paddingTop: 14 },
-  detailImageWrap: { height: 300, borderRadius: 22, overflow: 'hidden', backgroundColor: '#190a0d', marginBottom: 20 },
+  detailImageWrap: { height: 300, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.placeholder, marginBottom: 20 },
   detailBrand: { color: colors.navActive, fontSize: 9, fontWeight: '900', letterSpacing: 2, marginBottom: 6 },
-  detailName: { color: '#fff', fontSize: 26, lineHeight: 31, fontWeight: '900', letterSpacing: -0.7 },
+  detailName: { color: colors.text, fontSize: 26, lineHeight: 31, fontWeight: '900', letterSpacing: -0.7 },
   detailPriceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 9, marginTop: 8 },
-  detailPrice: { color: '#fff', fontSize: 19, fontWeight: '900' },
+  detailPrice: { color: colors.text, fontSize: 19, fontWeight: '900' },
   detailOldPrice: { color: colors.textFaint, fontSize: 13, textDecorationLine: 'line-through' },
-  detailDescription: { color: 'rgba(255,255,255,0.72)', fontSize: 13.5, lineHeight: 21, marginTop: 15 },
-  sellerCard: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 22, padding: 13, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: 'rgba(255,255,255,0.045)' },
-  sellerAvatar: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: 'rgba(168,50,64,0.3)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(222,77,88,0.35)' },
-  sellerAvatarText: { color: '#fff', fontSize: 17, fontWeight: '900' },
+  detailDescription: { color: colors.textMuted, fontSize: 13.5, lineHeight: 21, marginTop: 15 },
+  sellerCard: { flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 22, padding: 13, borderRadius: 17, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.bgSoft },
+  sellerAvatar: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: colors.accentDim, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.accent },
+  sellerAvatarText: { color: colors.text, fontSize: 17, fontWeight: '900' },
   sellerInfo: { flex: 1 },
   sellerLabel: { color: colors.textFaint, fontSize: 8, fontWeight: '900', letterSpacing: 1.35 },
-  sellerName: { color: '#fff', fontSize: 13, fontWeight: '800', marginTop: 3 },
+  sellerName: { color: colors.text, fontSize: 13, fontWeight: '800', marginTop: 3 },
   ratingPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(255,193,92,0.10)' },
-  ratingText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  ratingText: { color: colors.text, fontSize: 11, fontWeight: '800' },
   shippingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
   shippingText: { color: colors.textMuted, fontSize: 12 },
-  detailDock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: '#0c0809' },
+  detailDock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.bgSoft },
   dockLabel: { color: colors.textFaint, fontSize: 8, fontWeight: '900', letterSpacing: 1.2 },
-  dockPrice: { color: '#fff', fontSize: 15, fontWeight: '900', marginTop: 3 },
+  dockPrice: { color: colors.text, fontSize: 15, fontWeight: '900', marginTop: 3 },
   addButton: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20, borderRadius: 14, backgroundColor: colors.accent },
   addButtonText: { color: '#fff', fontSize: 13, fontWeight: '800' },
   bagOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.52)' },
   bagBackdrop: StyleSheet.absoluteFill,
-  bagSheet: { maxHeight: '82%', minHeight: 310, paddingHorizontal: 18, paddingTop: 10, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: '#10090b' },
-  sheetHandle: { width: 38, height: 4, alignSelf: 'center', borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.24)', marginBottom: 16 },
+  bagSheet: { maxHeight: '82%', minHeight: 310, paddingHorizontal: 18, paddingTop: 10, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.bgSoft },
+  sheetHandle: { width: 38, height: 4, alignSelf: 'center', borderRadius: 2, backgroundColor: colors.lineStrong, marginBottom: 16 },
   bagSheetHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  bagSheetTitle: { color: '#fff', fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
+  bagSheetTitle: { color: colors.text, fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
   bagSheetSubtitle: { color: colors.textFaint, fontSize: 11, marginTop: 3 },
   bagEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingBottom: 18 },
   bagList: { flexGrow: 0, marginBottom: 12 },
   bagItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  bagItemImage: { width: 62, height: 70, borderRadius: 13, backgroundColor: '#1a0a0d' },
+  bagItemImage: { width: 62, height: 70, borderRadius: 13, backgroundColor: colors.placeholder },
   bagItemInfo: { flex: 1 },
-  bagItemName: { color: '#fff', fontSize: 12, lineHeight: 16, fontWeight: '800', marginBottom: 5 },
+  bagItemName: { color: colors.text, fontSize: 12, lineHeight: 16, fontWeight: '800', marginBottom: 5 },
   bagItemPrice: { color: colors.textMuted, fontSize: 10.5, fontWeight: '700' },
   bagTotalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 13, paddingBottom: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   bagTotalLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
-  bagTotalPrice: { color: '#fff', fontSize: 14, fontWeight: '900' },
+  bagTotalPrice: { color: colors.text, fontSize: 14, fontWeight: '900' },
   checkoutButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 14, backgroundColor: colors.accent },
   checkoutText: { color: '#fff', fontSize: 13, fontWeight: '800' },
   checkoutNote: { color: colors.textFaint, fontSize: 10, textAlign: 'center', marginTop: 9 },
-});
+  });
+}
