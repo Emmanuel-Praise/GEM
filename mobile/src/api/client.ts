@@ -3,6 +3,8 @@ import { DEMO_POSTS, MOCK_POSTS } from '../data/mockPosts';
 import { timeAgoFromISO, watchersLabel } from '../utils/format';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:5000';
+// Don't leave the feed on a spinner forever when the API host is unreachable.
+const REQUEST_TIMEOUT_MS = 8_000;
 
 type ApiPost = {
   id: number;
@@ -18,6 +20,17 @@ type ApiPost = {
   likes_count: number;
   comments_count: number;
   created_at: string;
+};
+
+type ApiPage = {
+  items?: ApiPost[];
+  total?: number;
+};
+
+export type PostsPage = {
+  items: Post[];
+  /** False once the backend has no page left to load. */
+  hasMore: boolean;
 };
 
 function mapApiPost(p: ApiPost): Post {
@@ -42,19 +55,27 @@ function mapApiPost(p: ApiPost): Post {
   };
 }
 
-export async function fetchPosts(page = 1, limit = 10): Promise<Post[]> {
+export async function fetchPosts(page = 1, limit = 10): Promise<PostsPage> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(`${API_URL}/api/posts?page=${page}&limit=${limit}`, {
       headers: { Accept: 'application/json' },
+      signal: controller.signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = (await res.json()) as { items?: ApiPost[] };
+    const data = (await res.json()) as ApiPage;
     if (!Array.isArray(data.items)) throw new Error('Bad payload');
     const mapped = data.items.map(mapApiPost);
     // Bundled demo posts always lead page 1, backend or no backend.
-    return page === 1 ? [...DEMO_POSTS, ...mapped] : mapped;
+    const items = page === 1 ? [...DEMO_POSTS, ...mapped] : mapped;
+    const hasMore =
+      typeof data.total === 'number' ? page * limit < data.total : mapped.length >= limit;
+    return { items, hasMore };
   } catch {
-    if (page === 1) return MOCK_POSTS;
-    return [];
+    // Offline or slow API: fall back to the bundled demo feed once.
+    return { items: page === 1 ? MOCK_POSTS : [], hasMore: false };
+  } finally {
+    clearTimeout(timeout);
   }
 }

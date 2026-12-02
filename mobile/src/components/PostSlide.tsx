@@ -26,6 +26,7 @@ import { Post, postImages } from '../types';
 import { colors, radius } from '../theme/colors';
 import { useAppTheme } from '../theme/AppTheme';
 import { fmtCount } from '../utils/format';
+import { shareText } from '../utils/share';
 import { useToast } from '../utils/Toast';
 
 const ABS_FILL = {
@@ -507,7 +508,13 @@ function PostSlideImpl({
   const toggleLike = () => doLike(!liked);
 
   const onShare = async () => {
-    toast('Link copied');
+    try {
+      const result = await shareText(`${post.caption}\n\n— @${post.username} on GEM`);
+      if (result === 'copied') toast('Copied to clipboard');
+      else if (result === 'unavailable') toast('Sharing is not available here');
+    } catch {
+      toast('Could not share this post');
+    }
   };
 
   const a = post.colors[0];

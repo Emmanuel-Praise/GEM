@@ -55,8 +55,10 @@ export function CommentsDrawer({ post, onClose, onCommentAdded }: Props) {
       <Pressable style={styles.scrim} onPress={close} />
       <View style={styles.drawer} accessibilityViewIsModal>
         <View style={styles.header}>
+          {/* Parent already bumps post.comments on submit; adding extra.length
+              here counted every new comment twice. */}
           <Text style={styles.headerTitle}>
-            {post ? `${fmtCount(post.comments + extra.length)} comments` : 'Comments'}
+            {post ? `${fmtCount(post.comments)} comments` : 'Comments'}
           </Text>
           <Pressable style={styles.closeBtn} onPress={close} hitSlop={8}>
             <Text style={styles.closeText}>✕</Text>
@@ -72,6 +74,7 @@ export function CommentsDrawer({ post, onClose, onCommentAdded }: Props) {
             keyExtractor={(item, i) => `${item.username}-${i}-${item.time}`}
             contentContainerStyle={styles.listContent}
             keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => (
               <View style={styles.row}>
                 <View style={styles.avatar}>
@@ -97,7 +100,12 @@ export function CommentsDrawer({ post, onClose, onCommentAdded }: Props) {
               returnKeyType="send"
               maxLength={200}
             />
-            <Pressable style={styles.postBtn} onPress={submit}>
+            <Pressable
+              style={styles.postBtn}
+              onPress={submit}
+              accessibilityRole="button"
+              accessibilityLabel="Post comment"
+            >
               <Text style={styles.postBtnText}>Post</Text>
             </Pressable>
           </View>

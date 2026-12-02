@@ -1,11 +1,17 @@
+function compact(value: number, suffix: string): string {
+  return `${value.toFixed(1).replace(/\.0$/, '')}${suffix}`;
+}
+
 export function fmtCount(n: number): string {
-  if (n >= 1_000_000) {
-    return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
-  }
-  if (n >= 1_000) {
-    return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
-  }
-  return String(n);
+  if (!Number.isFinite(n)) return '0';
+  const value = Math.round(n);
+  const abs = Math.abs(value);
+  if (abs < 1_000) return String(value);
+  // Thresholds sit just below the next unit so 999_950 reads as "1M"
+  // instead of the confusing "1000K".
+  if (abs < 999_950) return compact(value / 1_000, 'K');
+  if (abs < 999_950_000) return compact(value / 1_000_000, 'M');
+  return compact(value / 1_000_000_000, 'B');
 }
 
 export function timeAgoFromISO(iso: string): string {
@@ -19,7 +25,9 @@ export function timeAgoFromISO(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return `${Math.floor(days / 7)}w ago`;
+  const weeks = Math.floor(days / 7);
+  if (weeks < 52) return `${weeks}w ago`;
+  return `${Math.floor(days / 365)}y ago`;
 }
 
 export function watchersLabel(n: number): string {

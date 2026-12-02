@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Modal,
@@ -36,7 +36,7 @@ function buildFeed(posts: Post[], offset = 0): FeedItem[] {
 
 export default function HomeScreen() {
   const { colors, mode } = useAppTheme();
-  const styles = createStyles(colors);
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { height, width } = useWindowDimensions();
   // Feed stays phone-shaped on tablets: capped to a centered column,
   // a bit wider on large tablets so it doesn't feel like a skinny strip.
@@ -58,16 +58,24 @@ export default function HomeScreen() {
     [feed]
   );
 
+  // Guards against onEndReached firing again while a page is still in flight,
+  // which used to append the same posts twice (and duplicate list keys).
+  const loadingMoreRef = useRef(false);
+
   const loadPage = useCallback(async (p: number) => {
-    const posts = await fetchPosts(p, 10);
-    if (posts.length === 0) {
-      setHasMore(false);
-      return;
+    if (loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
+    try {
+      const { items: posts, hasMore: more } = await fetchPosts(p, 10);
+      if (posts.length > 0) {
+        const items = buildFeed(posts, (p - 1) * 5);
+        setFeed((prev) => (p === 1 ? items : [...prev, ...items]));
+        setPage(p);
+      }
+      setHasMore(more && posts.length > 0);
+    } finally {
+      loadingMoreRef.current = false;
     }
-    const items = buildFeed(posts, (p - 1) * 5);
-    setFeed((prev) => (p === 1 ? items : [...prev, ...items]));
-    setPage(p);
-    setHasMore(posts.length >= 10);
   }, []);
 
   useEffect(() => {
@@ -99,26 +107,29 @@ export default function HomeScreen() {
   const [viewConfig] = useState({ itemVisiblePercentThreshold: 60 });
   // Only slides within ±1 of the active slide mount their video players,
   // so scrolling never buffers a whole stack of videos at once.
-  const renderItem = ({ item, index }: { item: FeedItem; index: number }) => {
-    const nearActive = Math.abs(index - activeIdx) <= 1;
-    const slide =
-      item.kind === 'trending' ? (
-        <TrendingSlide data={item.data} height={height} />
-      ) : (
-        <PostSlide
-          post={item.post}
-          height={height}
-          active={item.key === activeKey}
-          preload={nearActive}
-          muted={videoMuted}
-          headerBottom={headerBottom}
-          onOpenComments={setCommentPost}
-        />
+  const renderItem = useCallback(
+    ({ item, index }: { item: FeedItem; index: number }) => {
+      const nearActive = Math.abs(index - activeIdx) <= 1;
+      const slide =
+        item.kind === 'trending' ? (
+          <TrendingSlide data={item.data} height={height} />
+        ) : (
+          <PostSlide
+            post={item.post}
+            height={height}
+            active={item.key === activeKey}
+            preload={nearActive}
+            muted={videoMuted}
+            headerBottom={headerBottom}
+            onOpenComments={setCommentPost}
+          />
+        );
+      return (
+        <View style={[styles.slideWrap, { width: feedWidth, height }]}>{slide}</View>
       );
-    return (
-      <View style={[styles.slideWrap, { width: feedWidth, height }]}>{slide}</View>
-    );
-  };
+    },
+    [activeIdx, activeKey, feedWidth, headerBottom, height, styles, videoMuted]
+  );
 
   if (loading) {
     return (
@@ -187,6 +198,9 @@ export default function HomeScreen() {
       </Modal>
 
       <CommentsDrawer
+        // Remount per post so the draft and local replies never leak
+        // from one comment thread into the next.
+        key={commentPost?.id ?? 'closed'}
         post={commentPost}
         onClose={() => setCommentPost(null)}
         onCommentAdded={() => {
