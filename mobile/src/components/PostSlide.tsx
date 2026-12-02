@@ -260,7 +260,6 @@ function PostMedia({
   mediaHeight,
   videoAspectRatio,
   headerBottom,
-  cardHeight,
   muted,
   onPress,
 }: {
@@ -272,7 +271,6 @@ function PostMedia({
   mediaHeight: number;
   videoAspectRatio?: number;
   headerBottom: number;
-  cardHeight: number;
   muted: boolean;
   onPress?: (e?: GestureResponderEvent) => void;
 }) {
@@ -292,7 +290,6 @@ function PostMedia({
         width={mediaWidth}
         height={mediaHeight}
         headerBottom={headerBottom}
-        cardHeight={cardHeight}
         fallbackRatio={videoAspectRatio}
       />
     );
@@ -317,7 +314,6 @@ function LazyVideo({
   width,
   height,
   headerBottom,
-  cardHeight,
   fallbackRatio,
 }: {
   src: number | string;
@@ -328,7 +324,6 @@ function LazyVideo({
   width: number;
   height: number;
   headerBottom: number;
-  cardHeight: number;
   fallbackRatio?: number;
 }) {
   const insets = useSafeAreaInsets();
@@ -349,11 +344,9 @@ function LazyVideo({
       : DEFAULT_VIDEO_ASPECT_RATIO);
   const headerOffset = headerBottom > 0 ? headerBottom : insets.top + 62;
   const availableTop = Math.min(height, headerOffset);
-  const cardTop = cardHeight > 0
-    ? Math.max(0, height - cardHeight - CARD_LIFT)
-    : height - 150 - CARD_LIFT;
-  const availableBottom = Math.max(availableTop, cardTop);
-  const availableHeight = Math.max(1, availableBottom - availableTop);
+  // The details card floats over the video, so the frame can run the full
+  // remaining height instead of stopping above the card.
+  const availableHeight = Math.max(1, height - availableTop);
   const frameWidth = Math.min(width, availableHeight * frameRatio);
   const frameHeight = frameWidth / frameRatio;
   const frameStyle = width > 0 && height > 0
@@ -448,7 +441,6 @@ function PostSlideImpl({
   const [paused, setPaused] = useState(false);
   const [mediaW, setMediaW] = useState(winW);
   const [mediaH, setMediaH] = useState(height);
-  const [cardHeight, setCardHeight] = useState(0);
   const [burstPos, setBurstPos] = useState({ x: 50, y: 40 });
   const [burstOpacity] = useState(() => new Animated.Value(0));
   const [burstScale] = useState(() => new Animated.Value(0.3));
@@ -546,7 +538,6 @@ function PostSlideImpl({
             mediaHeight={mediaH}
             videoAspectRatio={post.videoAspectRatio}
             headerBottom={headerBottom}
-            cardHeight={cardHeight}
             muted={muted}
             onPress={onMediaPress}
           />
@@ -586,22 +577,9 @@ function PostSlideImpl({
         </Animated.View>
       </LinearGradient>
 
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: CARD_LIFT,
-          backgroundColor: mode === 'light' ? '#fff' : themeColors.bg,
-        }}
-      />
-
       <BlurView
         intensity={30}
         tint={mode === 'dark' ? 'dark' : 'light'}
-        onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}
         style={[
           styles.card,
           expanded ? styles.cardOpen : styles.cardMin,
